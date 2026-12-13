@@ -21,3 +21,11 @@
    ```
    cargo run -r -- --chip nRF52840_xxAA /path/to/elf-file
    ```
+
+## Text dump
+`--dump` reads the task pools once, prints the future trees as plain text and exits, without a terminal
+or breakpoints. Use it from scripts and agents:
+```
+cargo run -r -- --dump --chip nRF52840_xxAA /path/to/elf-file
+```
+Errors show the discriminant and the raw bytes of the future.

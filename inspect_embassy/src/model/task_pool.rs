@@ -240,9 +240,15 @@ impl TaskPool {
 
         let (async_fn_base_type, async_fn_type) = future_types
             .iter()
-            .find(|(ty, _)| match ty {
+            .filter(|(ty, _)| match ty {
                 Type::Base(name) => name.starts_with(&task_name),
                 _ => false,
+            })
+            // Nested async blocks share the task's prefix. The task's own future is the outer
+            // `async_fn_env`, which has the shortest name; HashMap order would pick any of them.
+            .min_by_key(|(ty, _)| match ty {
+                Type::Base(name) => (!name.ends_with("::{async_fn_env#0}"), name.len()),
+                _ => (true, usize::MAX),
             })
             .ok_or(format!(
                 "Could not find future type for task pool: {}",

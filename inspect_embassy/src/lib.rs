@@ -12,6 +12,7 @@
 //! for what operations you will have to be able to implement.
 
 mod callback;
+mod dump;
 mod model;
 mod ui;
 
@@ -68,6 +69,23 @@ pub enum Event {
     ///
     /// **The target should be readable when this event is triggered.**
     Stoped,
+}
+
+/// Read every task pool through the callback and render the future trees as plain text.
+///
+/// No terminal is needed and no breakpoints are set.
+pub fn dump_text<C: Callback>(callback: &mut C) -> Result<String> {
+    let object_file = callback
+        .get_objectfiles()?
+        .next()
+        .ok_or(anyhow!("Need at least one objectfile"))?;
+    let debug_data = DebugData::from_object_file(object_file)?;
+    let mut values = Vec::new();
+    for pool in &debug_data.task_pools {
+        let bytes = callback.read_memory(pool.address, pool.size)?;
+        values.push(debug_data.get_taskpool_value(pool, &bytes));
+    }
+    Ok(dump::pools(&values))
 }
 
 /// Contains the full state of the debugger

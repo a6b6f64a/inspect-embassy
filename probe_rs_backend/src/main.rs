@@ -41,6 +41,10 @@ struct Cli {
 
     #[clap(long, default_value = "0")]
     core: usize,
+
+    /// Print the future trees as text and exit, without starting the TUI.
+    #[clap(long)]
+    dump: bool,
 }
 
 fn set_panic_hook() {
@@ -75,7 +79,17 @@ fn main() -> Result<()> {
     let lister = Lister::new();
 
     let (mut session, _options) = cli.common.simple_attach(&mut registry, &lister)?;
-    let core = session.core(cli.core)?;
+    let mut core = session.core(cli.core)?;
+
+    if cli.dump {
+        let object_files = [cli.path.to_string_lossy().into_owned()];
+        let mut callback = ProbeRsCallback {
+            core: &mut core,
+            object_files: &object_files,
+        };
+        print!("{}", inspect_embassy::dump_text(&mut callback)?);
+        return Ok(());
+    }
 
     set_panic_hook();
     let backend = init()?;
